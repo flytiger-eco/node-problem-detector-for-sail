@@ -1,0 +1,93 @@
+# Default values for the node-problem-detector-for-sail Helm chart.
+# PPU node health monitoring (dmesg/hgml/kernel/k8snode checkers).
+
+# Image configuration
+image:
+  repository: ghcr.io/flytiger-eco/node-problem-detector-for-sail
+  tag: v0.5.9
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+# ServiceAccount
+serviceAccount:
+  create: true
+  name: node-problem-detector-for-sail
+
+# Log verbosity (klog v-level)
+logLevel: 0
+
+# Enabled checkers
+checkers:
+  - dmesg
+  - hgml
+  - kernel
+  - k8snode
+
+# Per-checker run interval (seconds)
+checkInterval:
+  dmesg: 15
+  hgml: 120
+  kernel: 600
+  k8snode: 600
+
+# dmesg checker options
+dmesg:
+  resetLogBySystemReboot: true
+
+# kernel checker options (alixpu module vs running kernel match)
+kernel:
+  modulesBasePath: /host/usr/lib/modules
+
+# k8snode checker options (PPU extended resource capacity/allocatable consistency)
+k8snode:
+  # Extended resource name to check: empty by default; set it to your cluster's actual resource name
+  resourceName: ""
+  # Device plugin process names; any one running means the plugin is alive
+  devicePluginProcesses:
+    - ppu-device-plugin
+
+# hgml checker options (management library search paths, set per environment)
+hgml:
+  libPaths:
+    - /host/usr/lib64
+    - /host/usr/lib
+
+# Checking item overrides (rendered into config.yaml in the ConfigMap)
+checkingItems: []
+#  - name: PpuXid2703Error
+#    enabled: true
+#    selector:
+#      - key: kubernetes.io/hostname
+#        operator: In
+#        values: ["node-1"]
+#    actions:
+#      event:
+#        enabled: true
+#      condition:
+#        enabled: false
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 300Mi
+  requests:
+    cpu: 100m
+    memory: 100Mi
+
+priorityClassName: system-node-critical
+
+tolerations:
+  - effect: NoSchedule
+    operator: Exists
+
+# Node affinity: no platform labels by default; configure for your cluster
+affinity: {}
+
+# Rolling update strategy
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 0
+    maxUnavailable: 3

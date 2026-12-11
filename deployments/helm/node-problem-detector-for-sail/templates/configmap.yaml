@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: node-problem-detector-for-sail-config
+  namespace: {{ .Release.Namespace }}
+data:
+  config.yaml: |
+    {{- if .Values.checkingItems }}
+    items:
+      {{- toYaml .Values.checkingItems | nindent 6 }}
+    {{- end }}

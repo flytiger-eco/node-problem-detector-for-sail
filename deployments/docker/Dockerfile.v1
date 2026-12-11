@@ -1,0 +1,111 @@
+FROM --platform=$BUILDPLATFORM ubuntu:22.04 AS builder
+
+ARG GOLANG_VERSION=1.26.11
+
+
+WORKDIR /app
+
+RUN apt-get -qq update \
+	&& apt-get -qq install -y --no-install-recommends \
+	wget \
+	ca-certificates \
+	git \
+	build-essential \
+	gcc \
+	gcc-aarch64-linux-gnu \
+	qemu-user \
+	qemu-system-arm \
+	libc6-dev-arm64-cross \
+	&& ln -sf /usr/aarch64-linux-gnu/lib/ld-linux-aarch64.so.1 /lib/ld-linux-aarch64.so.1
+
+RUN set -eux; \
+	arch="$(dpkg --print-architecture)"; arch="${arch##*-}"; \
+	url=; \
+	case "$arch" in \
+	'amd64') \
+	url="https://dl.google.com/go/go${GOLANG_VERSION}.linux-amd64.tar.gz"; \
+	;; \
+	'arm64') \
+	url="https://dl.google.com/go/go${GOLANG_VERSION}.linux-arm64.tar.gz"; \
+	;; \
+	*) echo >&2 "error: unsupported architecture '$arch' (likely packaging update needed)"; exit 1 ;; \
+	esac; \
+	wget -q -O go.tgz "$url"; \
+	tar -C /usr/local -xzf go.tgz; \
+	rm go.tgz;
+
+ENV GOTOOLCHAIN=local GOPATH=/go
+
+ENV PATH=$GOPATH/bin:$PATH
+RUN mkdir -p "$GOPATH/src" "$GOPATH/bin" && chmod -R 1777 "$GOPATH"
+ENV PATH=$PATH:/usr/local/go/bin
+COPY . .
+# when building aarch64 we have to target aarch64-linux-gnu-gcc compiler
+ARG TARGETOS
+ARG TARGETARCH
+RUN if [ "$TARGETARCH" = "arm64" ]; then \
+	export CC=aarch64-linux-gnu-gcc; \
+	export LD_LIBRARY_PATH=/usr/aarch64-linux-gnu/lib:$LD_LIBRARY_PATH; \
+	fi && \
+	GOOS=$TARGETOS GOARCH=$TARGETARCH CGO_ENABLED=1 go build -tags "linux"  -ldflags="-s -w" -o /usr/bin/node-problem-detector-for-sail cmd/main.go && \
+    GOOS=$TARGETOS GOARCH=$TARGETARCH CGO_ENABLED=1 go build -ldflags="-s -w" -o /usr/bin/dmesg-mocker cmd/dmesg-mocker/main.go
+
+
+FROM --platform=$TARGETPLATFORM debian:12-slim
+
+# Set the working directory
+WORKDIR /root
+
+RUN mkdir -pv /usr/share/node-problem-detector-for-sail/examples/.bin && \
+    mkdir -pv /usr/share/node-problem-detector-for-sail/examples/config
+
+# The deps directory must exist in the image so that LD_LIBRARY_PATH contains an existing
+# directory at process start; the node-provided dependency (synced into it at runtime) is
+# only discoverable by the loader under that condition. Must run before the bin-removal step.
+RUN mkdir -pv /opt/ppu/lib /opt/ppu/deps
+
+ADD sample-config.yaml /usr/share/node-problem-detector-for-sail/examples/config/sample-config.yaml
+
+ARG TARGETARCH
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends ca-certificates sqlite3 pciutils tzdata curl kmod && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/ && \
+    cp /usr/share/zoneinfo/Asia/Shanghai /etc/timezone && \
+    echo "only include root and nobody user" && \
+    echo "root:x:0:0:root:/root:/bin/bash\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin" | tee /etc/passwd && \
+    echo "root:x:0:\nnogroup:x:65534:" | tee /etc/group && \
+    echo "remove bins" && \
+    echo "ulimit -c 0" >> /etc/profile && \
+    mkdir /bin_bak && \
+    cp /bin/rm /bin_bak && \
+    cp /usr/bin/lspci /bin_bak && \
+    cp /usr/bin/cp /bin_bak && \
+    cp /usr/bin/sqlite3 /bin_bak && \
+    cp /usr/sbin/lsmod /bin_bak && \
+    cp /usr/sbin/modinfo /bin_bak && \
+    cp /usr/bin/uname /bin_bak && \
+    cp /usr/bin/curl /bin_bak && \
+    /bin_bak/rm -rf /usr/lib/apt/apt-helper  && \
+    /bin_bak/rm -rf /var/lib/dpkg/info/bash.preinst  && \
+    /bin_bak/rm -rf /usr/lib/apt/methods/*  && \
+    /bin_bak/rm -rf /usr/local/sbin/* && \
+    /bin_bak/rm -rf /usr/local/bin/* && \
+    /bin_bak/rm -rf /usr/sbin/* && \
+    /bin_bak/rm -rf /usr/bin/* && \
+    /bin_bak/rm -rf /bin/* && \
+    /bin_bak/rm -rf /sbin/* && \
+    /bin_bak/rm -rf /bin_bak/rm && \
+    /bin_bak/cp -a /bin_bak/* /usr/bin
+
+
+COPY --from=builder /usr/bin/node-problem-detector-for-sail /usr/bin/node-problem-detector-for-sail
+COPY --from=builder /usr/bin/dmesg-mocker /usr/share/node-problem-detector-for-sail/examples/.bin
+
+# The image intentionally ships no PPU management libraries. libhgml.so is loaded from the
+# node through the configured /host/usr/lib64 and /host/usr/lib search paths. Its private
+# dependency (libuki.so) is synced from the node into /opt/ppu/deps at startup.
+
+# Resolution path for the management library's private dependencies (e.g. libuki.so), baked into the image.
+ENV LD_LIBRARY_PATH=/opt/ppu/deps

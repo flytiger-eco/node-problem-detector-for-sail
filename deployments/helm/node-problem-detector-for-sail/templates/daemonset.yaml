@@ -1,0 +1,150 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-problem-detector-for-sail
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    checksum/configmap: {{ .Values.checkingItems | toJson | sha256sum | trunc 15 }}
+  labels:
+    app: node-problem-detector-for-sail
+    {{- include "node-problem-detector-for-sail.labels" . | nindent 4 }}
+spec:
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: node-problem-detector-for-sail
+  template:
+    metadata:
+      labels:
+        app: node-problem-detector-for-sail
+    spec:
+      {{- if .Values.affinity }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: checker
+        command:
+        - node-problem-detector-for-sail
+        - --LogLevel={{ .Values.logLevel }}
+        - --SqliteDBPath=/etc/node-problem-detector-for-sail/db/db.sqlite3
+        - --ReportFile=/etc/node-problem-detector-for-sail/reports/diagnostic-report.json
+        - --Checker={{ .Values.checkers | join "," }}
+        - --dmesg.ResetLogBySystemReboot={{ .Values.dmesg.resetLogBySystemReboot }}
+        - --ConfigPath=/node-problem-detector-for-sail/config.yaml
+        - --kernel.ModulesBasePath={{ .Values.kernel.modulesBasePath }}
+        {{- if .Values.k8snode.resourceName }}
+        - --k8snode.ResourceName={{ .Values.k8snode.resourceName }}
+        {{- end }}
+        - --k8snode.DevicePluginProcesses={{ .Values.k8snode.devicePluginProcesses | join "," }}
+        {{- range $name, $interval := .Values.checkInterval }}
+        - --{{ $name }}.CheckInterval={{ $interval }}
+        {{- end }}
+        {{- range .Values.hgml.libPaths }}
+        - --hgml.LibPath={{ . }}
+        {{- end }}
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: spec.nodeName
+        - name: NODE_IP
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: status.hostIP
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        securityContext:
+          privileged: true # privileged=true is required so the container can be created even on nodes with faulty cards
+        volumeMounts:
+        - name: localtime
+          mountPath: /etc/localtime
+          readOnly: true
+        - name: config
+          mountPath: /node-problem-detector-for-sail
+          readOnly: true
+        - mountPath: /etc/node-problem-detector-for-sail
+          name: workspace
+        - mountPath: /host/etc
+          name: etc
+          readOnly: true
+        - mountPath: /etc/systemd
+          name: etc
+          readOnly: true
+          subPath: systemd
+        - mountPath: /var/log
+          name: log
+          readOnly: true
+        - mountPath: /host/usr/lib64
+          name: usrlib64
+          readOnly: true
+        - mountPath: /host/usr/lib
+          name: usrlib
+          readOnly: true
+        - mountPath: /usr/lib/systemd
+          name: usrlib
+          readOnly: true
+          subPath: systemd
+        - mountPath: /host/proc
+          name: proc
+          readOnly: true
+        - mountPath: /var/lib/kubelet/device-plugins
+          name: kubelet-device-plugins
+          readOnly: true
+        - mountPath: /lib/modules
+          name: sys-modules
+          readOnly: true
+        - mountPath: /dev
+          name: dev
+          readOnly: true
+      dnsPolicy: ClusterFirst
+      hostNetwork: true
+      priorityClassName: {{ .Values.priorityClassName }}
+      restartPolicy: Always
+      serviceAccount: {{ include "node-problem-detector-for-sail.serviceAccountName" . }}
+      serviceAccountName: {{ include "node-problem-detector-for-sail.serviceAccountName" . }}
+      tolerations:
+        {{- toYaml .Values.tolerations | nindent 8 }}
+      volumes:
+      - name: localtime
+        hostPath:
+          path: /etc/localtime
+      - name: config
+        configMap:
+          name: node-problem-detector-for-sail-config
+      - hostPath:
+          path: /etc/node-problem-detector-for-sail
+        name: workspace
+      - hostPath:
+          path: /proc
+        name: proc
+      - hostPath:
+          path: /etc
+        name: etc
+      - hostPath:
+          path: /var/log
+        name: log
+      - hostPath:
+          path: /usr/lib64
+        name: usrlib64
+      - hostPath:
+          path: /usr/lib
+        name: usrlib
+      - hostPath:
+          path: /lib/modules
+          type: Directory
+        name: sys-modules
+      - hostPath:
+          path: /dev
+          type: Directory
+        name: dev
+      - hostPath:
+          path: /var/lib/kubelet/device-plugins
+          type: DirectoryOrCreate
+        name: kubelet-device-plugins
+  updateStrategy:
+    {{- toYaml .Values.updateStrategy | nindent 4 }}

@@ -1,0 +1,30 @@
+node-problem-detector-for-sail
+Copyright 2025 flytiger
+
+This product includes software developed by third parties. The following
+third-party components are vendored or used by this project:
+
+Apache License 2.0:
+  - github.com/spf13/cobra
+  - github.com/spf13/pflag
+  - github.com/go-logr/logr
+  - github.com/euank/go-kmsg-parser/v3
+  - k8s.io/api, k8s.io/apimachinery, k8s.io/client-go, k8s.io/klog/v2, k8s.io/utils
+  - sigs.k8s.io/controller-runtime, sigs.k8s.io/yaml, sigs.k8s.io/json
+  - golang.org/x/net, golang.org/x/sys, golang.org/x/text, golang.org/x/term
+    (BSD-style, Copyright The Go Authors)
+
+MIT License:
+  - github.com/stretchr/testify
+  - github.com/mattn/go-sqlite3
+  - github.com/agiledragon/gomonkey/v2
+  - github.com/mitchellh/go-ps
+  - gopkg.in/yaml.v3 (dual MIT / Apache-2.0)
+
+BSD-style:
+  - github.com/fsnotify/fsnotify (BSD-3-Clause)
+
+Third-party Go module dependencies and their versions are recorded in go.mod.
+No third-party Go module source code is vendored in this repository. Refer to
+the upstream modules for their license texts. Binary redistributions must
+retain all copyright and license notices required by those dependencies.

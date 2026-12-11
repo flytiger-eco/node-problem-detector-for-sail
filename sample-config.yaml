@@ -1,0 +1,27 @@
+items:
+  - name: PpuXid2703Error
+    enabled: true
+    selector:
+      - key: kubernetes.io/hostname
+        operator: NotIn
+        values: ["node-1.example.com"]
+    actions:
+      event:
+        enabled: true
+      condition:
+        enabled: false
+
+  # hgml hardware checking items
+  - name: PpuTemperatureHigh
+    enabled: true
+    selector:
+      - key: kubernetes.io/hostname
+        operator: In
+        values: ["node-1.example.com"]
+    actions:
+      event:
+        enabled: true
+      condition:
+        enabled: true
+    args:
+      threshold: "20"
