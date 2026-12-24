@@ -1118,14 +1118,14 @@ func TestNotifier_EndToEnd(t *testing.T) {
 	// Prepare test report data
 	testReport := &specs.Report{
 		CheckerResults: map[specs.CheckerName]*specs.Result{
-			"gpu-health-checker": {
+			"ppu-health-checker": {
 				State: specs.Succeeded,
 			},
 		},
 		CheckingItems: map[specs.CheckerName][]*specs.CheckingItem{
-			"gpu-health-checker": {
+			"ppu-health-checker": {
 				{
-					Id: "gpu-0-failure",
+					Id: "ppu-0-failure",
 					Status: specs.CheckingItemStatus{
 						State: specs.CheckingItemStateFailed,
 						AffectedDevices: []specs.AffectedDevice{

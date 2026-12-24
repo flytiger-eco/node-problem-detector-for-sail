@@ -13,7 +13,7 @@ func TestDeep_DeviceDeepCopy(t *testing.T) {
 	original := &Device{
 		Id:           DeviceId("0"),
 		Name:         "PPU Accelerator B",
-		UUID:         "GPU-aabb1122-ccdd-3344-eeff-55667788aabb",
+		UUID:         "PPU-00000000-0000-4000-8000-000000000030",
 		Type:         DeviceTypePPU,
 		SerialNumber: "SN-12345",
 		PCI:          *NewPCI("0000:3b:00.0"),
@@ -64,7 +64,7 @@ func TestDeep_DeviceDeepCopy_WithAttrs(t *testing.T) {
 	original := &Device{
 		Id:   DeviceId("1"),
 		Name: "PPU Accelerator C",
-		UUID: "GPU-11223344-5566-7788-99aa-bbccddeeff00",
+		UUID: "PPU-00000000-0000-4000-8000-000000000002",
 		Type: DeviceTypePPU,
 		Attrs: map[string]string{
 			"driverVersion": "1.2.3",
@@ -98,7 +98,7 @@ func TestDeep_DeviceDeepCopy_IsIndependent(t *testing.T) {
 	original := &Device{
 		Id:   DeviceId("2"),
 		Name: "PPU Accelerator A",
-		UUID: "GPU-ffffffff-aaaa-bbbb-cccc-dddddddddddd",
+		UUID: "PPU-00000000-0000-4000-8000-000000000031",
 		Type: DeviceTypePPU,
 		PCI:  *NewPCI("0000:ca:00.0"),
 	}

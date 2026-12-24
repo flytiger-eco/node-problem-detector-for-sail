@@ -97,7 +97,7 @@ func TestCollectLibPaths(t *testing.T) {
 // samplePpuInfo is generic sample content of a PPU information file.
 const samplePpuInfo = `Model: 		 PPU-X
 IRQ:   		 285
-PPU UUID: 	 GPU-11949309-84b0-0c14-0000-000000000000
+PPU UUID: 	 PPU-00000000-0000-4000-8000-000000000003
 Video BIOS: 	 N/A
 Bus Type: 	 PCIe
 DMA Size: 	 48 bits
@@ -120,7 +120,7 @@ func TestParsePpuFromProcFile(t *testing.T) {
 		if ppu.Name != "PPU-X" {
 			t.Errorf("Name should be PPU-X, got: %s", ppu.Name)
 		}
-		if ppu.UUID != "GPU-11949309-84b0-0c14-0000-000000000000" {
+		if ppu.UUID != "PPU-00000000-0000-4000-8000-000000000003" {
 			t.Errorf("UUID mismatch, got: %s", ppu.UUID)
 		}
 		if ppu.Id != "7" {

@@ -535,7 +535,7 @@ func TestWithCheckerName(t *testing.T) {
 		checkerName  specs.CheckerName
 		expectedName specs.CheckerName
 	}{
-		{name: "simple name", checkerName: "gpu-checker", expectedName: "gpu-checker"},
+		{name: "simple name", checkerName: "ppu-checker", expectedName: "ppu-checker"},
 		{name: "empty name", checkerName: "", expectedName: ""},
 		{name: "complex name", checkerName: "nic-health-checker-v2", expectedName: "nic-health-checker-v2"},
 	}

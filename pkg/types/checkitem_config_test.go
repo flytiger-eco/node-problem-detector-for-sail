@@ -250,79 +250,79 @@ func TestCheckItemConfig_Match(t *testing.T) {
 			name: "exact match with In operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpIn,
 					Values:   []string{"PPU-A"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-A"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-A"},
 			expectedMatch: true,
 		},
 		{
 			name: "non-match with In operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpIn,
 					Values:   []string{"PPU-A"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-B"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-B"},
 			expectedMatch: false,
 		},
 		{
 			name: "match with multiple values in In operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpIn,
 					Values:   []string{"PPU-A", "PPU-B", "PPU-C"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-B"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-B"},
 			expectedMatch: true,
 		},
 		{
 			name: "match with NotIn operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpNotIn,
 					Values:   []string{"PPU-A"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-B"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-B"},
 			expectedMatch: true,
 		},
 		{
 			name: "non-match with NotIn operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpNotIn,
 					Values:   []string{"PPU-A"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-A"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-A"},
 			expectedMatch: false,
 		},
 		{
 			name: "match with Exists operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpExists,
 					Values:   []string{},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-A"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-A"},
 			expectedMatch: true,
 		},
 		{
 			name: "non-match with Exists operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpExists,
 					Values:   []string{},
 				},
@@ -334,7 +334,7 @@ func TestCheckItemConfig_Match(t *testing.T) {
 			name: "match with DoesNotExist operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpDoesNotExist,
 					Values:   []string{},
 				},
@@ -346,94 +346,94 @@ func TestCheckItemConfig_Match(t *testing.T) {
 			name: "non-match with DoesNotExist operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpDoesNotExist,
 					Values:   []string{},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-A"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-A"},
 			expectedMatch: false,
 		},
 		{
 			name: "match with Gt operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-memory",
+					Key:      "ppu-memory",
 					Operator: corev1.NodeSelectorOpGt,
 					Values:   []string{"32"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-memory": "40"},
+			nodeLabels:    map[string]string{"ppu-memory": "40"},
 			expectedMatch: true,
 		},
 		{
 			name: "non-match with Gt operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-memory",
+					Key:      "ppu-memory",
 					Operator: corev1.NodeSelectorOpGt,
 					Values:   []string{"40"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-memory": "32"},
+			nodeLabels:    map[string]string{"ppu-memory": "32"},
 			expectedMatch: false,
 		},
 		{
 			name: "match with Lt operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-memory",
+					Key:      "ppu-memory",
 					Operator: corev1.NodeSelectorOpLt,
 					Values:   []string{"40"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-memory": "32"},
+			nodeLabels:    map[string]string{"ppu-memory": "32"},
 			expectedMatch: true,
 		},
 		{
 			name: "non-match with Lt operator",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-memory",
+					Key:      "ppu-memory",
 					Operator: corev1.NodeSelectorOpLt,
 					Values:   []string{"32"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-memory": "40"},
+			nodeLabels:    map[string]string{"ppu-memory": "40"},
 			expectedMatch: false,
 		},
 		{
 			name: "match with multiple requirements (AND logic)",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpIn,
 					Values:   []string{"PPU-A", "PPU-B"},
 				},
 				{
-					Key:      "gpu-memory",
+					Key:      "ppu-memory",
 					Operator: corev1.NodeSelectorOpGt,
 					Values:   []string{"32"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-B", "gpu-memory": "40"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-B", "ppu-memory": "40"},
 			expectedMatch: true,
 		},
 		{
 			name: "non-match with multiple requirements (AND logic)",
 			selectors: []corev1.NodeSelectorRequirement{
 				{
-					Key:      "gpu-type",
+					Key:      "ppu-type",
 					Operator: corev1.NodeSelectorOpIn,
 					Values:   []string{"PPU-A", "PPU-B"},
 				},
 				{
-					Key:      "gpu-memory",
+					Key:      "ppu-memory",
 					Operator: corev1.NodeSelectorOpGt,
 					Values:   []string{"32"},
 				},
 			},
-			nodeLabels:    map[string]string{"gpu-type": "PPU-C", "gpu-memory": "40"},
+			nodeLabels:    map[string]string{"ppu-type": "PPU-C", "ppu-memory": "40"},
 			expectedMatch: false,
 		},
 		{

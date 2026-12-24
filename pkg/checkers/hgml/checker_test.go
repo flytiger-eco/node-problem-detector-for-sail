@@ -77,13 +77,13 @@ func TestHgmlChecker_ResolveDeviceIndex_Success(t *testing.T) {
 	c.logger = logr.Discard()
 	c.handler = &framework.Handler{DB: newTestDB(t), DevicesDirty: nil}
 
-	dev := &fakeDevice{valid: true, uuid: "GPU-test-uuid", index: 0}
+	dev := &fakeDevice{valid: true, uuid: "PPU-test-uuid", index: 0}
 	lib := &fakeLib{count: 1, countRet: hgml.Success, dev: dev, devRet: hgml.Success}
 	c.inst = newTestInstance(lib)
-	c.inst.devices[0] = &DeviceInfo{Index: 7, UUID: "GPU-test-uuid", logger: logr.Discard(), lib: lib}
+	c.inst.devices[0] = &DeviceInfo{Index: 7, UUID: "PPU-test-uuid", logger: logr.Discard(), lib: lib}
 
 	dl := ppuDeviceList(1)
-	dl[specs.DeviceTypePPU].Devices[0].UUID = "GPU-test-uuid"
+	dl[specs.DeviceTypePPU].Devices[0].UUID = "PPU-test-uuid"
 	c.resolveDeviceIndex(dl)
 	assert.True(t, c.indexResolved)
 	// the in-memory instance index is corrected to the hgml enumeration index

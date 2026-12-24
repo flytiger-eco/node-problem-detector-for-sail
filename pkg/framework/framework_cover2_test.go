@@ -60,8 +60,8 @@ func TestDeviceManager_addOrUpdate_Replacement(t *testing.T) {
 	db, cleanup := createTestDB(t)
 	defer cleanup()
 
-	devA := specs.Device{Type: specs.DeviceTypePPU, Id: "0", Minor: "0", UUID: "GPU-A", PCI: *specs.NewPCI("0000:6b:00.0")}
-	devB := specs.Device{Type: specs.DeviceTypePPU, Id: "0", Minor: "0", UUID: "GPU-B", PCI: *specs.NewPCI("0000:6b:00.0")}
+	devA := specs.Device{Type: specs.DeviceTypePPU, Id: "0", Minor: "0", UUID: "PPU-A", PCI: *specs.NewPCI("0000:6b:00.0")}
+	devB := specs.Device{Type: specs.DeviceTypePPU, Id: "0", Minor: "0", UUID: "PPU-B", PCI: *specs.NewPCI("0000:6b:00.0")}
 
 	call := 0
 	detector := func() (*specs.DeviceList, error) {
@@ -87,10 +87,10 @@ func TestDeviceManager_addOrUpdate_Replacement(t *testing.T) {
 	// A should be marked skipped; B is active
 	var haveA, haveB bool
 	for _, d := range devs[specs.DeviceTypePPU].Devices {
-		if d.UUID == "GPU-A" {
+		if d.UUID == "PPU-A" {
 			haveA = true
 		}
-		if d.UUID == "GPU-B" {
+		if d.UUID == "PPU-B" {
 			haveB = true
 		}
 	}

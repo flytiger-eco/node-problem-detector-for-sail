@@ -411,9 +411,9 @@ func TestPciIsMatched(t *testing.T) {
 
 func TestDevice_Equals(t *testing.T) {
 	baseDevice := Device{
-		Id:           "gpu-1",
+		Id:           "ppu-1",
 		Name:         "PPU-A",
-		UUID:         "GPU-12345678-ABCD-EF01-2345-6789ABCDEF01",
+		UUID:         "PPU-00000000-0000-4000-8000-000000000020",
 		Type:         DeviceTypePPU,
 		SerialNumber: "SN123456",
 		PCI:          *NewPCI("00000000:61:00.0"),
@@ -435,9 +435,9 @@ func TestDevice_Equals(t *testing.T) {
 		{"one_nil", &baseDevice, nil, false},
 		// Case 3: fully identical (including case differences)
 		{"exact_match", &baseDevice, &Device{
-			Id:           "gpu-1",
+			Id:           "ppu-1",
 			Name:         "PPU-A",
-			UUID:         "GPU-12345678-ABCD-EF01-2345-6789ABCDEF01", // lowercase UUID
+			UUID:         "PPU-00000000-0000-4000-8000-000000000020", // lowercase UUID
 			Type:         DeviceTypePPU,
 			SerialNumber: "SN123456",
 			PCI:          *NewPCI("00000000:61:00"),
@@ -451,7 +451,7 @@ func TestDevice_Equals(t *testing.T) {
 		// Case 6: PCI case inconsistency (should be treated as equal)
 		{"pci_case_diff", &Device{PCI: *NewPCI("00000000:61:00")}, &Device{PCI: *NewPCI("00000000:61:00")}, true},
 		// Case 7: different Id
-		{"id_diff", &Device{Id: "gpu-1"}, &Device{Id: "gpu-2"}, false},
+		{"id_diff", &Device{Id: "ppu-1"}, &Device{Id: "ppu-2"}, false},
 		// Case 8: missing Attrs key
 		{"attrs_key_missing", &Device{Attrs: map[string]string{"model": "PPU-A"}}, &Device{Attrs: map[string]string{}}, false},
 		// Case 9: different Attrs value

@@ -17,7 +17,7 @@ import (
 func newTestDevice() *fakeDevice {
 	return &fakeDevice{
 		valid:       true,
-		uuid:        "GPU-test-uuid",
+		uuid:        "PPU-test-uuid",
 		name:        "PPU-X",
 		temp:        40,
 		tempRet:     hgml.Success,
@@ -48,7 +48,7 @@ func newTestDeviceInfo(dev deviceApi) *DeviceInfo {
 	return &DeviceInfo{
 		Index:  0,
 		PCI:    *pci,
-		UUID:   "GPU-test-uuid",
+		UUID:   "PPU-test-uuid",
 		logger: logr.Discard(),
 		lib:    &fakeLib{dev: dev},
 	}

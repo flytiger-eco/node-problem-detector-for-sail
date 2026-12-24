@@ -262,8 +262,8 @@ func TestDeviceTable_Insert_And_Query(t *testing.T) {
 	// Insert a record
 	insertedRow := makeDeviceRow(
 		specs.DeviceTypePPU,
-		"gpu-0",
-		"GPU-00000000-0000-0000-0000-000000000001",
+		"ppu-0",
+		"PPU-00000000-0000-4000-8000-000000000001",
 		"SN001",
 		"00000000:01:00.0",
 	)
@@ -326,7 +326,7 @@ func TestDeviceTable_Minor_And_UpdateDeviceId(t *testing.T) {
 	}
 
 	// Id baseline = Minor = "7" (simulating a minor!=index scenario: the real index is corrected to "0" later)
-	row := makeDeviceRow(specs.DeviceTypePPU, "7", "GPU-uuid-minor-001", "", "0000:6b:00.0")
+	row := makeDeviceRow(specs.DeviceTypePPU, "7", "PPU-uuid-minor-001", "", "0000:6b:00.0")
 	row.Minor = "7"
 
 	tx, _ := dbConn.Begin()
@@ -349,7 +349,7 @@ func TestDeviceTable_Minor_And_UpdateDeviceId(t *testing.T) {
 
 	// Correct dev_id to the real index "0" by UUID (Minor stays "7")
 	utx, _ := dbConn.Begin()
-	if err := deviceTable.UpdateDeviceId(utx, specs.DeviceTypePPU, "GPU-uuid-minor-001", "0"); err != nil {
+	if err := deviceTable.UpdateDeviceId(utx, specs.DeviceTypePPU, "PPU-uuid-minor-001", "0"); err != nil {
 		utx.Rollback()
 		t.Fatalf("UpdateDeviceId failed: %v", err)
 	}
@@ -392,8 +392,8 @@ func TestDeviceTable_InsertMultiple_And_QueryAll(t *testing.T) {
 	}
 
 	testRows := []*DeviceTableRow{
-		makeDeviceRow(specs.DeviceTypePPU, "gpu-0", "GPU-UUID-0001", "SN001", "00000000:01:00.0"),
-		makeDeviceRow(specs.DeviceTypePPU, "gpu-1", "GPU-UUID-0002", "SN002", "00000000:02:00.0"),
+		makeDeviceRow(specs.DeviceTypePPU, "ppu-0", "PPU-UUID-0001", "SN001", "00000000:01:00.0"),
+		makeDeviceRow(specs.DeviceTypePPU, "ppu-1", "PPU-UUID-0002", "SN002", "00000000:02:00.0"),
 		makeDeviceRow(specs.DeviceTypePPU, "sw-0", "SW-UUID-0001", "SN003", "00000000:03:00.0"),
 	}
 
@@ -444,8 +444,8 @@ func TestDeviceTable_InsertDuplicate_ReturnsError(t *testing.T) {
 
 	duplicateRow := makeDeviceRow(
 		specs.DeviceTypePPU,
-		"gpu-0",
-		"GPU-DUPLICATE-UUID",
+		"ppu-0",
+		"PPU-DUPLICATE-UUID",
 		"SN001",
 		"00000000:01:00.0",
 	)
@@ -522,8 +522,8 @@ func TestDeviceTable_FullCRUDCycle(t *testing.T) {
 	// 2. Insert multiple records
 	gpuRow := makeDeviceRow(
 		specs.DeviceTypePPU,
-		"gpu-crud-0",
-		"GPU-CRUD-UUID-0001",
+		"ppu-crud-0",
+		"PPU-CRUD-UUID-0001",
 		"SN-CRUD-001",
 		"00000000:04:00.0",
 	)
@@ -618,8 +618,8 @@ func TestDeviceTable_UpdateRows(t *testing.T) {
 	// Insert the initial record
 	originalRow := makeDeviceRow(
 		specs.DeviceTypePPU,
-		"gpu-update-0",
-		"GPU-UPDATE-UUID-0001",
+		"ppu-update-0",
+		"PPU-UPDATE-UUID-0001",
 		"SN-ORIG-001",
 		"00000000:06:00.0",
 	)
@@ -639,9 +639,9 @@ func TestDeviceTable_UpdateRows(t *testing.T) {
 	// Construct an updated record (same Type and Id, different SerialNumber)
 	updatedRow := &DeviceTableRow{
 		Device: specs.Device{
-			Id:   specs.DeviceId("gpu-update-0"),
+			Id:   specs.DeviceId("ppu-update-0"),
 			Type: specs.DeviceTypePPU,
-			UUID: "GPU-UPDATE-UUID-NEW",
+			UUID: "PPU-UPDATE-UUID-NEW",
 		},
 	}
 

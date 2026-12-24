@@ -1,0 +1,4 @@
+# The build context must not carry the git checkout metadata (which can hold
+# credentials on CI runners) or local scratch artifacts.
+.git/
+.tmp/
