@@ -22,7 +22,7 @@ func TestGetIcnLink_States(t *testing.T) {
 			hgml.FiDevIcnLinkThroughputRawRx: 200,
 		},
 	}
-	icn, err := GetIcnLink("GPU-x", dev, logr.Discard())
+	icn, err := GetIcnLink("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.Len(t, icn.States, 2)
 	assert.False(t, icn.States.AllEnabled())
@@ -35,14 +35,14 @@ func TestGetIcnLink_AllEnabled(t *testing.T) {
 	dev := &fakeDevice{
 		icnStates: map[int]hgml.EnableState{0: hgml.FeatureEnabled, 1: hgml.FeatureEnabled},
 	}
-	icn, err := GetIcnLink("GPU-x", dev, logr.Discard())
+	icn, err := GetIcnLink("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.True(t, icn.States.AllEnabled())
 }
 
 func TestGetIcnLink_NoneSupported(t *testing.T) {
 	dev := &fakeDevice{icnStates: map[int]hgml.EnableState{}}
-	icn, err := GetIcnLink("GPU-x", dev, logr.Discard())
+	icn, err := GetIcnLink("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.Empty(t, icn.States)
 }
@@ -50,7 +50,7 @@ func TestGetIcnLink_NoneSupported(t *testing.T) {
 func TestGetIcnLink_QueryErrorSkipped(t *testing.T) {
 	// an unknown error for one link -> that link is skipped without aborting
 	dev := &fakeDevice{icnRet: hgml.ErrorUnknown}
-	icn, err := GetIcnLink("GPU-x", dev, logr.Discard())
+	icn, err := GetIcnLink("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.Empty(t, icn.States)
 }
@@ -61,7 +61,7 @@ func TestGetIcnLink_FieldValuesFail(t *testing.T) {
 		icnStates: map[int]hgml.EnableState{0: hgml.FeatureEnabled},
 		fieldsRet: hgml.ErrorUnknown,
 	}
-	icn, err := GetIcnLink("GPU-x", dev, logr.Discard())
+	icn, err := GetIcnLink("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.Len(t, icn.States, 1)
 	assert.Zero(t, icn.States[0].ThroughputRawTxBytes)

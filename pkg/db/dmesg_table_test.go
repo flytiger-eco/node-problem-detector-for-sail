@@ -322,7 +322,7 @@ func TestDmesgTable_UpdateRows(t *testing.T) {
 					DevPciId:  "0000:01:00.0",
 					Message:   "New Xid error",
 					DevType:   specs.DeviceTypePPU,
-					DevId:     "gpu-123",
+					DevId:     "ppu-123",
 				},
 			},
 			verify: func(table *DmesgTable, tx *sql.Tx) {
@@ -338,7 +338,7 @@ func TestDmesgTable_UpdateRows(t *testing.T) {
 					t.Errorf("Expected 1 row, got %d", len(rows))
 				}
 				row := rows[0]
-				if row.Message != "New Xid error" || row.DevId != "gpu-123" {
+				if row.Message != "New Xid error" || row.DevId != "ppu-123" {
 					t.Errorf("Inserted data mismatch")
 				}
 			},

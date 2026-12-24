@@ -32,7 +32,7 @@ func ppuDeviceList(n int) map[specs.DeviceType]*specs.DeviceList {
 		devs = append(devs, specs.Device{
 			Id:   specs.DeviceId(string(rune('0' + i))),
 			Type: specs.DeviceTypePPU,
-			UUID: "GPU-test-uuid",
+			UUID: "PPU-test-uuid",
 			PCI:  *pci,
 		})
 	}
@@ -121,7 +121,7 @@ func TestInstance_Run_DeviceLost(t *testing.T) {
 	lib := &fakeLib{dev: dev, count: 1, countRet: hgml.Success, driverVersion: "2.3.1", driverRet: hgml.Success}
 	i := newTestInstance(lib)
 	pci := specs.NewPCI("0001:03:00")
-	i.devices[0] = &DeviceInfo{Index: 0, PCI: *pci, UUID: "GPU-test-uuid", logger: logr.Discard(), lib: lib}
+	i.devices[0] = &DeviceInfo{Index: 0, PCI: *pci, UUID: "PPU-test-uuid", logger: logr.Discard(), lib: lib}
 
 	items := []*specs.CheckingItem{findItem(checking.PpuDeviceLost).Clone()}
 	acceptor := newAcceptor()

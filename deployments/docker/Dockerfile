@@ -1,5 +1,5 @@
 # Build the manager binary
-FROM golang:1.26.11 as builder
+FROM golang:1.26.12 AS builder
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends libsystemd-dev

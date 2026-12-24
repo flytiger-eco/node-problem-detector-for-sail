@@ -135,7 +135,7 @@ func TestAcceptor_ZeroValueFieldsAreNil(t *testing.T) {
 
 func TestAcceptor_StoresArbitraryDataPayload(t *testing.T) {
 	testData := map[string]string{
-		"gpu-id":  "0",
+		"ppu-id":  "0",
 		"xid-err": "79",
 	}
 
@@ -145,8 +145,8 @@ func TestAcceptor_StoresArbitraryDataPayload(t *testing.T) {
 	if !ok {
 		t.Fatal("Acceptor.Data type assertion to map[string]string failed")
 	}
-	if typedData["gpu-id"] != "0" {
-		t.Errorf("Data[gpu-id] = %q, want %q", typedData["gpu-id"], "0")
+	if typedData["ppu-id"] != "0" {
+		t.Errorf("Data[ppu-id] = %q, want %q", typedData["ppu-id"], "0")
 	}
 	if typedData["xid-err"] != "79" {
 		t.Errorf("Data[xid-err] = %q, want %q", typedData["xid-err"], "79")

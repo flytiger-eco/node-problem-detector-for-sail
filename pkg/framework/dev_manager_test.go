@@ -80,7 +80,7 @@ func TestDeviceManager_Init(t *testing.T) {
 		{
 			name: "SingleGPU",
 			ppuTestData: map[string]string{
-				"0000:00:04.0": "Model: PPU-X\nPPU UUID: GPU-12345678-1234-1234-1234-123456789012\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
+				"0000:00:04.0": "Model: PPU-X\nPPU UUID: PPU-00000000-0000-4000-8000-000000000010\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
 			},
 			expectedCount: 1,
 			validate: func(t *testing.T, db *sql.DB) {
@@ -89,16 +89,16 @@ func TestDeviceManager_Init(t *testing.T) {
 				if err != nil {
 					t.Fatalf("Failed to query device info: %v", err)
 				}
-				if devUUID != "GPU-12345678-1234-1234-1234-123456789012" {
-					t.Errorf("Expected UUID 'GPU-12345678-1234-1234-1234-123456789012', got '%s'", devUUID)
+				if devUUID != "PPU-00000000-0000-4000-8000-000000000010" {
+					t.Errorf("Expected UUID 'PPU-00000000-0000-4000-8000-000000000010', got '%s'", devUUID)
 				}
 			},
 		},
 		{
 			name: "MultipleGPUs",
 			ppuTestData: map[string]string{
-				"0000:00:04.0": "Model: PPU-X\nPPU UUID: GPU-12345678-1234-1234-1234-123456789012\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
-				"0000:00:05.0": "Model: PPU-X\nPPU UUID: GPU-23456789-2345-2345-2345-234567890123\nDevice Minor: 1\nBus Location: 0000:00:05.0\n",
+				"0000:00:04.0": "Model: PPU-X\nPPU UUID: PPU-00000000-0000-4000-8000-000000000010\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
+				"0000:00:05.0": "Model: PPU-X\nPPU UUID: PPU-00000000-0000-4000-8000-000000000021\nDevice Minor: 1\nBus Location: 0000:00:05.0\n",
 			},
 			expectedCount: 2,
 			validate: func(t *testing.T, db *sql.DB) {
@@ -115,11 +115,11 @@ func TestDeviceManager_Init(t *testing.T) {
 		{
 			name: "GPUUpdate_NameChanged",
 			ppuTestData: map[string]string{
-				"0000:00:04.0": "Model: PPU-X\nPPU UUID: GPU-12345678-1234-1234-1234-123456789012\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
+				"0000:00:04.0": "Model: PPU-X\nPPU UUID: PPU-00000000-0000-4000-8000-000000000010\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
 			},
 			setupDB: func(db *sql.DB) error {
 				_, err := db.Exec(`INSERT INTO device_v3 (dev_type, dev_id, dev_uuid, dev_serial, dev_minor, pci, dev_skipped) 
-                    VALUES ('ppu', '0', 'GPU-12345678-1234-1234-1234-123456789012', '', '0', '0000:00:04.0', 0)`)
+                    VALUES ('ppu', '0', 'PPU-00000000-0000-4000-8000-000000000010', '', '0', '0000:00:04.0', 0)`)
 				return err
 			},
 			expectedCount: 1, // name is ignored in Equals comparison, so no update
@@ -127,11 +127,11 @@ func TestDeviceManager_Init(t *testing.T) {
 		{
 			name: "GPUUpdate_NoChange",
 			ppuTestData: map[string]string{
-				"0000:00:04.0": "Model: PPU-X\nPPU UUID: GPU-12345678-1234-1234-1234-123456789012\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
+				"0000:00:04.0": "Model: PPU-X\nPPU UUID: PPU-00000000-0000-4000-8000-000000000010\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
 			},
 			setupDB: func(db *sql.DB) error {
 				_, err := db.Exec(`INSERT INTO device_v3 (dev_type, dev_id, dev_uuid, dev_serial, dev_minor, pci, dev_skipped) 
-                    VALUES ('ppu', '0', 'GPU-12345678-1234-1234-1234-123456789012', '', '0', '0000:00:04.0', 0)`)
+                    VALUES ('ppu', '0', 'PPU-00000000-0000-4000-8000-000000000010', '', '0', '0000:00:04.0', 0)`)
 				return err
 			},
 			expectedCount: 1,
@@ -149,15 +149,15 @@ func TestDeviceManager_Init(t *testing.T) {
 		{
 			name: "InvalidGPUInfo_MissingMinor",
 			ppuTestData: map[string]string{
-				"0000:00:04.0": "Model: PPU-X\nPPU UUID: GPU-12345678-1234-1234-1234-123456789012\nBus Location: 0000:00:04.0\n",
+				"0000:00:04.0": "Model: PPU-X\nPPU UUID: PPU-00000000-0000-4000-8000-000000000010\nBus Location: 0000:00:04.0\n",
 			},
 			expectedCount: 0,
 		},
 		{
 			name: "MixedValidAndInvalid",
 			ppuTestData: map[string]string{
-				"0000:00:04.0": "Model: PPU-X\nPPU UUID: GPU-12345678-1234-1234-1234-123456789012\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
-				"0000:00:05.0": "Model: PPU-X\nPPU UUID: GPU-23456789-2345-2345-2345-234567890123\nBus Location: 0000:00:05.0\n",
+				"0000:00:04.0": "Model: PPU-X\nPPU UUID: PPU-00000000-0000-4000-8000-000000000010\nDevice Minor: 0\nBus Location: 0000:00:04.0\n",
+				"0000:00:05.0": "Model: PPU-X\nPPU UUID: PPU-00000000-0000-4000-8000-000000000021\nBus Location: 0000:00:05.0\n",
 			},
 			expectedCount: 1, // the PPU parser skips invalid entries (without aborting): valid entries are recorded normally
 		},
@@ -250,7 +250,7 @@ func TestDeviceManager_ReinitPreservesCorrectedIndex(t *testing.T) {
 				Type:  specs.DeviceTypePPU,
 				Id:    "1", // detector baseline=minor
 				Minor: "1",
-				UUID:  "GPU-X",
+				UUID:  "PPU-X",
 				PCI:   *specs.NewPCI("0000:6b:00.0"),
 			}},
 		}, nil
@@ -261,7 +261,7 @@ func TestDeviceManager_ReinitPreservesCorrectedIndex(t *testing.T) {
 	}
 
 	// Simulate hgml correction: dev_id 1->0, and simulate a historical mis-mark dev_skipped=1
-	if _, err := db.Exec(`UPDATE device_v3 SET dev_id='0', dev_skipped=1 WHERE dev_uuid='GPU-X'`); err != nil {
+	if _, err := db.Exec(`UPDATE device_v3 SET dev_id='0', dev_skipped=1 WHERE dev_uuid='PPU-X'`); err != nil {
 		t.Fatalf("failed to simulate correction/mismarking: %v", err)
 	}
 
@@ -273,7 +273,7 @@ func TestDeviceManager_ReinitPreservesCorrectedIndex(t *testing.T) {
 	// Verify: only 1 row, dev_id stays 0, dev_skipped resets to 0
 	var cnt, skipped int
 	var devID string
-	if err := db.QueryRow(`SELECT count(*), dev_id, dev_skipped FROM device_v3 WHERE dev_uuid='GPU-X' GROUP BY dev_uuid`).Scan(&cnt, &devID, &skipped); err != nil {
+	if err := db.QueryRow(`SELECT count(*), dev_id, dev_skipped FROM device_v3 WHERE dev_uuid='PPU-X' GROUP BY dev_uuid`).Scan(&cnt, &devID, &skipped); err != nil {
 		t.Fatalf("query failed: %v", err)
 	}
 	if cnt != 1 {
@@ -311,7 +311,7 @@ func TestManager_refreshDevicesIfDirty(t *testing.T) {
 				Type:  specs.DeviceTypePPU,
 				Id:    "7",
 				Minor: "7",
-				UUID:  "GPU-X",
+				UUID:  "PPU-X",
 				PCI:   *specs.NewPCI("0000:6b:00.0"),
 			}},
 		}, nil
@@ -340,7 +340,7 @@ func TestManager_refreshDevicesIfDirty(t *testing.T) {
 	}
 
 	// Simulate the hgml write-back: the device table dev_id changes to 0
-	if _, err := db.Exec(`UPDATE device_v3 SET dev_id='0' WHERE dev_uuid='GPU-X'`); err != nil {
+	if _, err := db.Exec(`UPDATE device_v3 SET dev_id='0' WHERE dev_uuid='PPU-X'`); err != nil {
 		t.Fatalf("failed to update the device table: %v", err)
 	}
 
@@ -365,7 +365,7 @@ func TestManager_refreshDevicesIfDirty(t *testing.T) {
 	}
 
 	// Call again without re-dirtying: stays 0, no more DB reads
-	if _, err := db.Exec(`UPDATE device_v3 SET dev_id='9' WHERE dev_uuid='GPU-X'`); err != nil {
+	if _, err := db.Exec(`UPDATE device_v3 SET dev_id='9' WHERE dev_uuid='PPU-X'`); err != nil {
 		t.Fatalf("failed to update the device table: %v", err)
 	}
 	if err := m.refreshDevicesIfDirty(); err != nil {

@@ -13,7 +13,7 @@ import (
 
 func TestGetECCModeEnabled(t *testing.T) {
 	dev := &fakeDevice{eccCur: hgml.FeatureEnabled, eccPend: hgml.FeatureEnabled}
-	mode, err := GetECCModeEnabled("GPU-x", dev)
+	mode, err := GetECCModeEnabled("PPU-x", dev)
 	assert.NoError(t, err)
 	assert.True(t, mode.EnabledCurrent)
 	assert.True(t, mode.EnabledPending)
@@ -21,7 +21,7 @@ func TestGetECCModeEnabled(t *testing.T) {
 
 func TestGetECCModeEnabled_Disabled(t *testing.T) {
 	dev := &fakeDevice{eccCur: hgml.FeatureDisabled, eccPend: hgml.FeatureEnabled}
-	mode, err := GetECCModeEnabled("GPU-x", dev)
+	mode, err := GetECCModeEnabled("PPU-x", dev)
 	assert.NoError(t, err)
 	assert.False(t, mode.EnabledCurrent)
 	assert.True(t, mode.EnabledPending)
@@ -29,7 +29,7 @@ func TestGetECCModeEnabled_Disabled(t *testing.T) {
 
 func TestGetECCModeEnabled_Error(t *testing.T) {
 	dev := &fakeDevice{eccModeRet: hgml.ErrorUnknown}
-	_, err := GetECCModeEnabled("GPU-x", dev)
+	_, err := GetECCModeEnabled("PPU-x", dev)
 	assert.Error(t, err)
 }
 
@@ -40,7 +40,7 @@ func TestGetECCErrors(t *testing.T) {
 		},
 		retiredPend: hgml.FeatureEnabled,
 	}
-	errs, err := GetECCErrors("GPU-x", dev, logr.Discard())
+	errs, err := GetECCErrors("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.True(t, errs.FoundPendingRetiredPages)
 	assert.Equal(t, uint64(2), errs.Volatile.Uncorrected)
@@ -55,34 +55,34 @@ func TestGetECCErrors(t *testing.T) {
 
 func TestGetECCErrors_RetiredNotSupported(t *testing.T) {
 	dev := &fakeDevice{retiredRet: hgml.ErrorNotSupported}
-	errs, err := GetECCErrors("GPU-x", dev, logr.Discard())
+	errs, err := GetECCErrors("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.False(t, errs.FoundPendingRetiredPages)
 }
 
 func TestGetECCErrors_RetiredError(t *testing.T) {
 	dev := &fakeDevice{retiredRet: hgml.ErrorUnknown}
-	_, err := GetECCErrors("GPU-x", dev, logr.Discard())
+	_, err := GetECCErrors("PPU-x", dev, logr.Discard())
 	assert.Error(t, err)
 }
 
 func TestGetECCErrors_TotalNotSupported(t *testing.T) {
 	// totals Not Supported -> skipped, counts stay 0
 	dev := &fakeDevice{totalEccRet: hgml.ErrorNotSupported}
-	errs, err := GetECCErrors("GPU-x", dev, logr.Discard())
+	errs, err := GetECCErrors("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.Zero(t, errs.Volatile.Uncorrected)
 }
 
 func TestGetECCErrors_TotalError(t *testing.T) {
 	dev := &fakeDevice{totalEccRet: hgml.ErrorUnknown}
-	_, err := GetECCErrors("GPU-x", dev, logr.Discard())
+	_, err := GetECCErrors("PPU-x", dev, logr.Discard())
 	assert.Error(t, err)
 }
 
 func TestRemappedRows(t *testing.T) {
 	dev := &fakeDevice{remapCorr: 1, remapUnc: 2, remapPend: true, remapFail: false}
-	rr, err := GetRemappedRows("GPU-x", dev, logr.Discard())
+	rr, err := GetRemappedRows("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.Equal(t, 1, rr.RemappedDueToCorrectableErrors)
 	assert.Equal(t, 2, rr.RemappedDueToUncorrectableErrors)
@@ -92,13 +92,13 @@ func TestRemappedRows(t *testing.T) {
 
 func TestRemappedRows_Error(t *testing.T) {
 	dev := &fakeDevice{remapRet: hgml.ErrorUnknown}
-	_, err := GetRemappedRows("GPU-x", dev, logr.Discard())
+	_, err := GetRemappedRows("PPU-x", dev, logr.Discard())
 	assert.Error(t, err)
 }
 
 func TestRemappedRows_QualifiesForRMA(t *testing.T) {
 	dev := &fakeDevice{remapFail: true, remapUnc: 3}
-	rr, err := GetRemappedRows("GPU-x", dev, logr.Discard())
+	rr, err := GetRemappedRows("PPU-x", dev, logr.Discard())
 	assert.NoError(t, err)
 	assert.True(t, rr.QualifiesForRMA())
 }

@@ -1,0 +1,325 @@
+name: Release Docker Image
+
+# Builds deployments/docker/Dockerfile and publishes the image to
+# ghcr.io/<owner>/node-problem-detector-for-sail.
+#
+# - only the main branch and v* release tags pointing at main commits publish
+# - pull requests build without pushing; require this check in branch
+#   protection so a failing image build blocks merging
+# - workflow_dispatch is restricted to main and publishes by default, or runs
+#   a build-only dry run when the push input is disabled
+#
+# The final image stage runs `apt-get upgrade -y`, and every image must pass a
+# Trivy scan (no fixable CRITICAL/HIGH vulnerabilities) before it is
+# published. Release image tags are immutable: re-running a release build for
+# an already published tag fails instead of overwriting it.
+#
+# Security conventions used here: actions are pinned to commit SHAs, checkout
+# does not persist credentials, and GitHub context values reach shell scripts
+# only through env vars (never inline expression interpolation).
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      push:
+        description: 'Push the image to GitHub Packages (ghcr.io); disable for a build-only dry run'
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# packages: write lets docker/login-action push the image to ghcr.io.
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          # Full history so `git describe --tags` can find the base version.
+          fetch-depth: 0
+          # The token is not needed after checkout; do not write it to .git/config.
+          persist-credentials: false
+
+      - name: Verify ref is allowed to publish
+        # Pull requests are always allowed: they build without pushing.
+        if: github.event_name != 'pull_request'
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "${REF_TYPE}" == "tag" ]]; then
+            # A release tag must point at a commit that is already on main.
+            # The repository is public, so the fetch needs no credentials.
+            git fetch --no-tags origin main
+            if ! git merge-base --is-ancestor "${SHA}" FETCH_HEAD; then
+              echo "::error::Release tag ${REF_NAME} does not point at a commit on main"
+              exit 1
+            fi
+          elif [[ "${REF_NAME}" != "main" ]]; then
+            echo "::error::Images can only be built from the main branch (got ${REF_NAME})"
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        # docker/setup-buildx-action v3.12.0
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+
+      - name: Decide whether to push
+        id: flags
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PUSH: ${{ inputs.push }}
+        run: |
+          set -euo pipefail
+          push=true
+          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
+            push=false
+          elif [[ "${EVENT_NAME}" == "workflow_dispatch" && "${INPUT_PUSH}" != "true" ]]; then
+            push=false
+          fi
+          echo "push=${push}" >> "$GITHUB_OUTPUT"
+
+      - name: Compute image metadata
+        id: meta
+        env:
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          # ghcr.io image paths must be lowercase.
+          owner_lc=$(echo "${REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          repo_lc=$(echo "${REPO_NAME}" | tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/${owner_lc}/${repo_lc}"
+          short_sha="${GITHUB_SHA::7}"
+          # Base version: nearest git tag (e.g. v0.5.12); fall back to
+          # version.txt when the history has no tags yet.
+          base_version=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [[ -z "${base_version}" ]]; then
+            base_version=$(tr -d '[:space:]' < version.txt 2>/dev/null || true)
+          fi
+          if [[ -z "${base_version}" ]]; then
+            echo "::error::Cannot determine base version: no git tags and no version.txt"
+            exit 1
+          fi
+          # Exactly one immutable tag per build, e.g. v0.5.12-0567a85.
+          # No clean version tags and no rolling latest/nightly tags.
+          version="${base_version}-${short_sha}"
+          tags="${image}:${version}"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          {
+            echo 'tags<<EOF'
+            echo "${tags}"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Packages
+        if: steps.flags.outputs.push == 'true'
+        # docker/login-action v3.7.0
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fail if the release image tag already exists
+        # Release artifacts are immutable: never overwrite a published tag.
+        if: github.ref_type == 'tag' && steps.flags.outputs.push == 'true'
+        env:
+          IMAGE_REF: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "${IMAGE_REF}" > /dev/null 2>&1; then
+            echo "::error::${IMAGE_REF} already exists; image tags are immutable. Cut a new release tag instead."
+            exit 1
+          fi
+
+      - name: Build image locally
+        # docker/build-push-action v6.19.2
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          file: deployments/docker/Dockerfile
+          # Cluster nodes are x86_64; keep in sync with `make docker-build-linux-amd64`.
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+
+      - name: Scan the image for vulnerabilities before publishing
+        # aquasecurity/trivy-action 0.35.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          image-ref: '${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}'
+          scanners: 'vuln'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          # Fail the build (and block PR merges / releases) on fixable findings.
+          exit-code: '1'
+
+      - name: Push image
+        if: steps.flags.outputs.push == 'true'
+        # docker/build-push-action v6.19.2
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          file: deployments/docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          # Fully cached from the local build above, so this is a fast re-export.
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+
+      - name: Write image address to job summary
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          PUSH: ${{ steps.flags.outputs.push }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          {
+            printf '## Docker image\n\n'
+            printf -- '- version: `%s`\n' "${VERSION}"
+            printf -- '- pushed: `%s`\n' "${PUSH}"
+            printf -- '- tags:\n'
+            echo "${TAGS}" | sed 's/^/  - `/' | sed 's/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release-chart:
+    # Package the Helm chart for release tags and publish it to ghcr.io as an
+    # OCI artifact, stamped with the exact image built above. The same tarball
+    # is attached to the GitHub Release for manual downloads.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: build
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write  # create the GitHub Release
+      packages: write  # push the chart OCI artifact
+    steps:
+      - name: Checkout repository
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Set up Helm
+        # azure/setup-helm v4.3.1
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4
+        with:
+          version: v3.17.3
+
+      - name: Compute chart metadata
+        id: meta
+        env:
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          # Chart versions must be semver without the leading "v".
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} is not a semver release tag (expected vX.Y.Z)"
+            exit 1
+          fi
+          owner_lc=$(echo "${REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "oci=oci://ghcr.io/${owner_lc}/helm-charts" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp the chart with the published image
+        env:
+          IMAGE_REPO: ${{ needs.build.outputs.image }}
+          IMAGE_TAG: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          chart=deployments/helm/node-problem-detector-for-sail
+          sed -i "s|^  repository: .*|  repository: ${IMAGE_REPO}|" "${chart}/values.yaml"
+          sed -i "s|^  tag: .*|  tag: ${IMAGE_TAG}|" "${chart}/values.yaml"
+          grep -n 'repository:\|tag:' "${chart}/values.yaml" | head -2
+
+      - name: Lint and package the chart
+        env:
+          CHART_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          chart=deployments/helm/node-problem-detector-for-sail
+          helm lint "${chart}"
+          helm template node-problem-detector-for-sail "${chart}" > /dev/null
+          helm package "${chart}" \
+            --version "${CHART_VERSION}" \
+            --app-version "${CHART_VERSION}"
+
+      - name: Log in to GitHub Packages
+        # docker/login-action v3.7.0
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the chart to ghcr.io as an OCI artifact
+        env:
+          CHART_VERSION: ${{ steps.meta.outputs.version }}
+          OCI: ${{ steps.meta.outputs.oci }}
+        run: |
+          helm push \
+            "node-problem-detector-for-sail-${CHART_VERSION}.tgz" \
+            "${OCI}"
+
+      - name: Verify the published chart
+        env:
+          CHART_VERSION: ${{ steps.meta.outputs.version }}
+          OCI: ${{ steps.meta.outputs.oci }}
+          EXPECTED_IMAGE: ${{ needs.build.outputs.image }}:${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          dest=$(mktemp -d)
+          helm pull \
+            "${OCI}/node-problem-detector-for-sail" \
+            --version "${CHART_VERSION}" --destination "${dest}"
+          helm template node-problem-detector-for-sail \
+            "${dest}/node-problem-detector-for-sail-${CHART_VERSION}.tgz" \
+            | grep -F "image: \"${EXPECTED_IMAGE}\""
+
+      - name: Attach the chart to the GitHub Release
+        # softprops/action-gh-release v2.6.2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: node-problem-detector-for-sail-${{ steps.meta.outputs.version }}.tgz
+
+      - name: Write chart address to job summary
+        env:
+          OCI: ${{ steps.meta.outputs.oci }}
+          CHART_VERSION: ${{ steps.meta.outputs.version }}
+          IMAGE_REF: ${{ needs.build.outputs.image }}:${{ needs.build.outputs.version }}
+        run: |
+          printf 'Helm chart: `%s/node-problem-detector-for-sail:%s` (image `%s`)\n' \
+            "${OCI}" "${CHART_VERSION}" "${IMAGE_REF}" \
+            | tee -a "$GITHUB_STEP_SUMMARY"

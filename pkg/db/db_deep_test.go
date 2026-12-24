@@ -52,7 +52,7 @@ func TestGetDevices_WithData(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to begin tx: %v", err)
 	}
-	testDeviceRow := makeDeviceRow("ppu", "0", "GPU-uuid-deep-001", "SN-deep-001", "00:1e.0")
+	testDeviceRow := makeDeviceRow("ppu", "0", "PPU-uuid-deep-001", "SN-deep-001", "00:1e.0")
 	if err := deviceTable.Insert(insertTx, testDeviceRow); err != nil {
 		insertTx.Rollback()
 		t.Fatalf("failed to insert the device row: %v", err)

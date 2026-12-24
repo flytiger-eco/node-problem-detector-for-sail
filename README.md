@@ -34,6 +34,33 @@ helm install node-problem-detector-for-sail deployments/helm/node-problem-detect
 
 See [docs/installation.md](docs/installation.md) for details.
 
+## Container images
+
+GitHub Actions (`.github/workflows/release-docker.yml`) builds the image and
+publishes it to `ghcr.io/flytiger-eco/node-problem-detector-for-sail`:
+
+- only the `main` branch and `v*` release tags pointing at main commits can
+  publish images; manual `workflow_dispatch` runs are restricted to `main`
+- every publish stamps exactly one immutable tag `<base-version>-<short-sha>`
+  (e.g. `v0.5.12-0567a85`), where the base version is the nearest git tag or,
+  when no tag exists yet, `version.txt`; release tags are never overwritten
+- pull requests run a build-only check; require the `build` status check in
+  the branch protection rule for `main` so a failing image build blocks
+  merging
+
+Pushing a `vX.Y.Z` tag additionally packages the Helm chart (stamped with the
+exact image from the same run) and publishes it as an OCI artifact:
+
+```bash
+helm install npd oci://ghcr.io/flytiger-eco/helm-charts/node-problem-detector-for-sail --version X.Y.Z
+```
+
+The same tarball is also attached to the GitHub Release `vX.Y.Z` for manual
+downloads.
+
+The final image stage runs `apt-get upgrade -y`. Every image must pass a
+Trivy scan (no fixable CRITICAL/HIGH vulnerabilities) before it is published.
+
 ## Checking Items & Configuration
 
 - Checking item reference and grading policy: [docs/checking-items.md](docs/checking-items.md)

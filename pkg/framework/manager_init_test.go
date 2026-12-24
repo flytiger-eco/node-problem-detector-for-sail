@@ -127,7 +127,7 @@ func TestManagerInit_DeviceDetection(t *testing.T) {
 		detectorCallCount++
 		return &specs.DeviceList{
 			Type:    specs.DeviceTypePPU,
-			Devices: []specs.Device{{Id: "gpu-0"}},
+			Devices: []specs.Device{{Id: "ppu-0"}},
 		}, nil
 	}
 

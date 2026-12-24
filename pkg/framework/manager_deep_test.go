@@ -123,7 +123,7 @@ func TestReadConfig_ValidYAML(t *testing.T) {
 	configFilePath := filepath.Join(tmpDir, "valid-config.yaml")
 
 	validYAMLContent := `items:
-  - name: "gpu-xid-check"
+  - name: "ppu-xid-check"
     enabled: true
     actions:
       event:
@@ -148,8 +148,8 @@ func TestReadConfig_ValidYAML(t *testing.T) {
 	}
 
 	parsedItem := config.Items[0]
-	if parsedItem.Name != "gpu-xid-check" {
-		t.Errorf("Items[0].Name = %q, want %q", parsedItem.Name, "gpu-xid-check")
+	if parsedItem.Name != "ppu-xid-check" {
+		t.Errorf("Items[0].Name = %q, want %q", parsedItem.Name, "ppu-xid-check")
 	}
 	if !parsedItem.Enabled {
 		t.Error("Items[0].Enabled = false, want true")

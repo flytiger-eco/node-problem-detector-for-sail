@@ -431,7 +431,7 @@ func TestDeviceManager_GetDevices_FullCycle_DevicePersistedAfterInit(t *testing.
 
 	gpuDevice := specs.Device{
 		Id:   "1",
-		UUID: "GPU-test-uuid-fullcycle",
+		UUID: "PPU-test-uuid-fullcycle",
 		Type: specs.DeviceTypePPU,
 	}
 
@@ -472,9 +472,9 @@ func TestDeviceManager_GetDevices_MultipleDevices_AllPresent(t *testing.T) {
 	defer sqlDB.Close()
 
 	gpuDevices := []specs.Device{
-		{Id: "0", UUID: "GPU-uuid-0", Type: specs.DeviceTypePPU},
-		{Id: "1", UUID: "GPU-uuid-1", Type: specs.DeviceTypePPU},
-		{Id: "2", UUID: "GPU-uuid-2", Type: specs.DeviceTypePPU},
+		{Id: "0", UUID: "PPU-uuid-0", Type: specs.DeviceTypePPU},
+		{Id: "1", UUID: "PPU-uuid-1", Type: specs.DeviceTypePPU},
+		{Id: "2", UUID: "PPU-uuid-2", Type: specs.DeviceTypePPU},
 	}
 
 	mockDetector := func() (*specs.DeviceList, error) {
@@ -519,7 +519,7 @@ func TestDeviceManager_addOrUpdate_NewDevice_IsInserted(t *testing.T) {
 
 	newDevice := specs.Device{
 		Id:   "99",
-		UUID: "GPU-new-uuid-addorupdate",
+		UUID: "PPU-new-uuid-addorupdate",
 		Type: specs.DeviceTypePPU,
 	}
 
@@ -566,7 +566,7 @@ func TestDeviceManager_addOrUpdate_ExistingDevice_UnchangedIsNoOp(t *testing.T) 
 
 	existingDevice := specs.Device{
 		Id:   "5",
-		UUID: "GPU-existing-uuid-noop",
+		UUID: "PPU-existing-uuid-noop",
 		Type: specs.DeviceTypePPU,
 	}
 
