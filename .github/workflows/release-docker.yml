@@ -140,17 +140,30 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Fail if the release image tag already exists
-        # Release artifacts are immutable: never overwrite a published tag.
+      - name: Check whether the release image tag already exists
+        # Release artifacts are immutable. A release tag is often cut on the
+        # commit whose image the main-branch build already published; in that
+        # case skip the push instead of failing. Refuse to overwrite a tag
+        # built from a different commit.
         if: github.ref_type == 'tag' && steps.flags.outputs.push == 'true'
+        id: guard
         env:
           IMAGE_REF: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          exists=false
           if docker buildx imagetools inspect "${IMAGE_REF}" > /dev/null 2>&1; then
-            echo "::error::${IMAGE_REF} already exists; image tags are immutable. Cut a new release tag instead."
-            exit 1
+            exists=true
+            rev=$(docker buildx imagetools inspect "${IMAGE_REF}" --format '{{json .Image}}' \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin); print(((d.get("config") or {}).get("Labels") or {}).get("org.opencontainers.image.revision", ""))' 2>/dev/null || true)
+            if [[ "${rev}" != "${SHA}" ]]; then
+              echo "::error::${IMAGE_REF} already exists from a different commit (${rev:-unknown}); image tags are immutable. Cut a new release tag instead."
+              exit 1
+            fi
+            echo "::notice::${IMAGE_REF} already exists from this same commit; the image push will be skipped."
           fi
+          echo "exists=${exists}" >> "$GITHUB_OUTPUT"
 
       - name: Build image locally
         # docker/build-push-action v6.19.2
@@ -180,7 +193,7 @@ jobs:
           exit-code: '1'
 
       - name: Push image
-        if: steps.flags.outputs.push == 'true'
+        if: steps.flags.outputs.push == 'true' && steps.guard.outputs.exists != 'true'
         # docker/build-push-action v6.19.2
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
         with:
