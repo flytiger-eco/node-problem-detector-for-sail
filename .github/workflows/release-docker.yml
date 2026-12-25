@@ -109,7 +109,7 @@ jobs:
           repo_lc=$(echo "${REPO_NAME}" | tr '[:upper:]' '[:lower:]')
           image="ghcr.io/${owner_lc}/${repo_lc}"
           short_sha="${GITHUB_SHA::7}"
-          # Base version: nearest git tag (e.g. v0.5.12); fall back to
+          # Base version: nearest git tag (e.g. v0.1.0); fall back to
           # version.txt when the history has no tags yet.
           base_version=$(git describe --tags --abbrev=0 2>/dev/null || true)
           if [[ -z "${base_version}" ]]; then
@@ -119,7 +119,7 @@ jobs:
             echo "::error::Cannot determine base version: no git tags and no version.txt"
             exit 1
           fi
-          # Exactly one immutable tag per build, e.g. v0.5.12-0567a85.
+          # Exactly one immutable tag per build, e.g. v0.1.0-a1b2c3d.
           # No clean version tags and no rolling latest/nightly tags.
           version="${base_version}-${short_sha}"
           tags="${image}:${version}"
