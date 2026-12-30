@@ -18,9 +18,13 @@ spec:
       labels:
         app: node-problem-detector-for-sail
     spec:
-      {{- if .Values.affinity }}
+      {{- with include "node-problem-detector-for-sail.stackNodeSelector" . }}
+      nodeSelector:
+        {{- . | nindent 8 }}
+      {{- end }}
+      {{- with include "node-problem-detector-for-sail.stackAffinity" . }}
       affinity:
-        {{- toYaml .Values.affinity | nindent 8 }}
+        {{- . | nindent 8 }}
       {{- end }}
       containers:
       - name: checker
