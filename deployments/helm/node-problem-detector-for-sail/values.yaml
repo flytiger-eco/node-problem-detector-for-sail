@@ -85,6 +85,13 @@ tolerations:
 # Node affinity: no platform labels by default; configure for your cluster
 affinity: {}
 
+# Extra nodeSelector entries merged into the pod spec; empty by default.
+nodeSelector: {}
+
+# When true, this component ignores the umbrella chart's stack-level
+# global.nodeSelector / global.nodeAffinity placement values entirely.
+ignoreGlobalNodePlacement: false
+
 # Rolling update strategy
 updateStrategy:
   type: RollingUpdate
