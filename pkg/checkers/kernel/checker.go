@@ -12,7 +12,6 @@ import (
 
 	"github.com/flytiger-eco/node-problem-detector-for-sail/pkg/checking"
 	"github.com/flytiger-eco/node-problem-detector-for-sail/pkg/framework"
-	"github.com/flytiger-eco/node-problem-detector-for-sail/pkg/shell"
 	"github.com/flytiger-eco/node-problem-detector-for-sail/specs"
 	"github.com/go-logr/logr"
 	"github.com/spf13/pflag"
@@ -160,15 +159,18 @@ func (k *KernelChecker) reportFailed(totalCheckingItems []*specs.CheckingItem, a
 	}
 }
 
-// getCurrentKernel returns the output of `uname -r`.
+// getCurrentKernel returns the running kernel release, read directly from
+// /proc/sys/kernel/osrelease instead of shelling out to uname: the release
+// image intentionally ships a minimal binary set that does not include
+// coreutils. The content is identical to `uname -r`.
 func getCurrentKernel() (string, error) {
-	ret := shell.New().Command("uname", "-r").NoShell().Run()
-	if ret.ExitCode() != 0 {
-		return "", ret.Error()
+	data, err := os.ReadFile("/proc/sys/kernel/osrelease")
+	if err != nil {
+		return "", fmt.Errorf("read /proc/sys/kernel/osrelease: %w", err)
 	}
-	kernel := strings.TrimSpace(ret.Stdout())
+	kernel := strings.TrimSpace(string(data))
 	if kernel == "" {
-		return "", fmt.Errorf("uname -r returned empty output")
+		return "", fmt.Errorf("/proc/sys/kernel/osrelease is empty")
 	}
 	return kernel, nil
 }
